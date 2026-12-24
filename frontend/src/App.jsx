@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
-
+import useCollaboration from "./hooks/useCollaboration";
 import {
   getDocuments,
   createDocument,
@@ -28,7 +28,20 @@ function App() {
 
   const [documentId, setDocumentId] = useState(null);
   const [saveStatus, setSaveStatus] = useState("Not saved");
+  const {
+    connected,
+    synced,
+    sharedBlocks,
+    updateSharedBlock,
+    addSharedBlock,
+    deleteSharedBlock
+} = useCollaboration(documentId, blocks);
 
+useEffect(() => {
+    if (synced) {
+        setBlocks(sharedBlocks);
+    }
+}, [synced, sharedBlocks]);
   // Load documents from MongoDB
   useEffect(() => {
     const loadDocuments = async () => {
@@ -62,35 +75,50 @@ function App() {
 
   // Update block content
   const updateBlock = (id, value) => {
-    setBlocks((prev) =>
-      prev.map((block) =>
-        block.id === id ? { ...block, content: value } : block
-      )
-    );
+    if (synced) {
+        updateSharedBlock(id, value);
+    } else {
+        setBlocks((prev) =>
+            prev.map((block) =>
+                block.id === id
+                    ? { ...block, content: value }
+                    : block
+            )
+        );
+    }
 
     setSaveStatus("Unsaved changes");
-  };
+};
 
   // Add new block
   const addBlock = (type) => {
-    setBlocks((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        type,
-        content: ""
-      }
-    ]);
+    if (synced) {
+        addSharedBlock(type);
+    } else {
+        setBlocks((prev) => [
+            ...prev,
+            {
+                id: Date.now(),
+                type,
+                content: ""
+            }
+        ]);
+    }
 
     setSaveStatus("Unsaved changes");
-  };
-
+};
   // Delete block
-  const deleteBlock = (id) => {
-    setBlocks((prev) => prev.filter((block) => block.id !== id));
-    setSaveStatus("Unsaved changes");
-  };
+const deleteBlock = (id) => {
+    if (synced) {
+        deleteSharedBlock(id);
+    } else {
+        setBlocks((prev) =>
+            prev.filter((block) => block.id !== id)
+        );
+    }
 
+    setSaveStatus("Unsaved changes");
+};
   // Create or update document
   const handleSave = async () => {
     try {
@@ -204,8 +232,10 @@ function App() {
 
           <div className="top-actions">
             <span className="status-indicator">
-              ● {saveStatus}
-            </span>
+    {connected ? "🟢 Collaborating" : "🔴 Disconnected"}
+    {" | "}
+    {saveStatus}
+</span>
 
             <div className="top-avatar">BP</div>
           </div>
