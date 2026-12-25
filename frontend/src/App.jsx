@@ -28,15 +28,16 @@ function App() {
 
   const [documentId, setDocumentId] = useState(null);
   const [saveStatus, setSaveStatus] = useState("Not saved");
-  const {
+ const {
     connected,
     synced,
     sharedBlocks,
+    collaborators,
+    userCount,
     updateSharedBlock,
     addSharedBlock,
     deleteSharedBlock
 } = useCollaboration(documentId, blocks);
-
 useEffect(() => {
     if (synced) {
         setBlocks(sharedBlocks);
@@ -231,6 +232,9 @@ const deleteBlock = (id) => {
           </div>
 
           <div className="top-actions">
+	  <span className="collaborator-count">
+    👥 {userCount} Online
+</span>
             <span className="status-indicator">
     {connected ? "🟢 Collaborating" : "🔴 Disconnected"}
     {" | "}

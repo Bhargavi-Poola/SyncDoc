@@ -28,7 +28,8 @@ export default function useCollaboration(documentId, initialBlocks) {
     const [connected, setConnected] = useState(false);
     const [synced, setSynced] = useState(false);
     const [sharedBlocks, setSharedBlocks] = useState([]);
-
+    const [collaborators, setCollaborators] = useState([]);
+    const [userCount, setUserCount] = useState(0);
     const yBlocksRef = useRef(null);
     const initialBlocksRef = useRef(initialBlocks);
 
@@ -44,6 +45,28 @@ export default function useCollaboration(documentId, initialBlocks) {
             connectToDocument(documentId || "draft");
 
         yBlocksRef.current = yBlocks;
+        const awareness = provider.awareness;
+
+awareness.setLocalStateField("user", {
+    name: "Bhargavi",
+    color: "#4F46E5"
+});
+
+const handleAwarenessChange = () => {
+    const users = Array.from(awareness.getStates().entries())
+        .filter(([clientId, state]) => state.user)
+        .map(([clientId, state]) => ({
+            clientId,
+            name: state.user.name,
+            color: state.user.color
+        }));
+
+    setCollaborators(users);
+    setUserCount(users.length);
+};
+
+awareness.on("change", handleAwarenessChange);
+handleAwarenessChange();
 
         const updateReactState = () => {
             setSharedBlocks(convertYBlocks(yBlocks));
@@ -73,6 +96,10 @@ export default function useCollaboration(documentId, initialBlocks) {
         provider.on("sync", handleSync);
 
         return () => {
+	    awareness.off("change", handleAwarenessChange);
+awareness.setLocalState(null);
+setCollaborators([]);
+setUserCount(0);
             yBlocks.unobserveDeep(updateReactState);
             provider.off("status", handleConnection);
             provider.off("sync", handleSync);
@@ -123,13 +150,15 @@ export default function useCollaboration(documentId, initialBlocks) {
             yBlocks.delete(index, 1);
         }
     };
-
     return {
-        connected,
-        synced,
-        sharedBlocks,
-        updateSharedBlock,
-        addSharedBlock,
-        deleteSharedBlock
-    };
+    connected,
+    synced,
+    sharedBlocks,
+    collaborators,
+    userCount,
+    updateSharedBlock,
+    addSharedBlock,
+    deleteSharedBlock
+  };
+
 }
